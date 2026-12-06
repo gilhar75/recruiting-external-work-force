@@ -1,0 +1,18 @@
+# פרויקט "מעטפת" לבנייה חד-פעמית של חבילת ה-Framework בלבד (ללא קוד האפליקציה).
+# מטרה: אחרי בנייה אחת (npm run build:framework) ניתן לפתח עם npm run dev ללא בנייה מחדש.
+specVersion: "3.0"
+metadata:
+  name: pol-framework-shell
+type: application
+resources:
+  configuration:
+    paths:
+      webapp: tools/shell/webapp
+framework:
+  name: SAPUI5
+  version: "1.120.0"
+  libraries:
+    - name: sap.m
+    - name: sap.ui.core
+    - name: sap.ui.layout
+    - name: themelib_sap_horizon

@@ -1,0 +1,236 @@
+<core:FragmentDefinition
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core"
+  xmlns:l="sap.ui.layout"
+  xmlns:form="sap.ui.layout.form">
+  <!--
+    חלון פרטי מועמד (פופאפ) - מחליף את הפאנל שהיה מתחת לטבלה, כדי שהרמ"ד לא יגלול בין הטבלה לפרטים.
+    ה-Dialog מחובר למועמד הנבחר ב-bindElement (model "view", path /candidates/<i>) ע"י TenderCandidates.controller.
+    כל השדות כאן כותבים ישירות למודל, ולכן חישוב הנגזרים והטיוטה פועלים כמו בעריכה בטבלה.
+
+    לשוניות: ראיון (סיכום + תעדוף) | המלצה (רק בעדיפות 1-3) | רקע וקבצים.
+    כפתורי הקודם/הבא מנווטים בין המועמדים לפי סדר התצוגה הנוכחי (אחרי סינון ומיון).
+  -->
+  <Dialog
+    id="candidateDialog"
+    contentWidth="58rem"
+    contentHeight="36rem"
+    resizable="true"
+    draggable="true"
+    class="polDialog polDialogTall"
+    verticalScrolling="false">
+    <customHeader>
+      <Toolbar class="polDlgHeader" height="auto" design="Transparent" style="Clear">
+        <Avatar
+          displaySize="M"
+          displayShape="Circle"
+          backgroundColor="Accent6"
+          src="sap-icon://person-placeholder" />
+        <VBox>
+          <Title text="{view>fullName}" level="H2" titleStyle="H3" class="polDlgTitle" />
+          <HBox alignItems="Center" wrap="Wrap">
+            <Text text="{view>idNumber}" class="polSubText sapUiSmallMarginEnd" />
+            <Text text="{view>companyName}" class="polSubText sapUiSmallMarginEnd" />
+            <ObjectStatus
+              text="{i18n>formerPoliceYes}"
+              state="Warning"
+              icon="sap-icon://alert"
+              visible="{view>background/formerPolice}" />
+          </HBox>
+        </VBox>
+        <ToolbarSpacer />
+        <VBox class="polDlgScore" alignItems="Center">
+          <ObjectNumber
+            number="{path:'view>interview/finalScore', formatter:'.formatter.scoreText'}"
+            emphasized="true" />
+          <Text text="{i18n>colFinalScore}" class="polDlgScoreLabel" />
+        </VBox>
+      </Toolbar>
+    </customHeader>
+
+    <content>
+      <IconTabBar id="candTabs" class="sapUiResponsiveContentPadding polTabs3d" stretchContentHeight="true"
+        expandable="false" applyContentPadding="true">
+        <items>
+
+          <!-- ראיון: תעדוף + סיכום חופשי. הציונים עצמם נקלטים בטבלה (4 עמודות) והציון הסופי מוצג בכותרת -->
+          <IconTabFilter key="interview" icon="sap-icon://notes" text="{i18n>tabInterview}">
+            <!-- סיבת אי-ראיון: ריק = רואיין. כשנבחרה סיבה, התעדוף והסיכום מקופלים והציונים בטבלה נעולים -->
+            <VBox class="polSection">
+              <HBox alignItems="Center" wrap="Wrap">
+                <Label text="{i18n>lblNotInterviewedReason}" class="sapUiSmallMarginEnd" />
+                <Select selectedKey="{view>notInterviewedReason}" width="18rem"
+                  editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                  items="{path:'view>/notInterviewedOptions', templateShareable:true}">
+                  <core:Item key="{view>key}" text="{view>text}" />
+                </Select>
+              </HBox>
+            </VBox>
+            <VBox class="polSection" visible="{= !${view>notInterviewedReason} }">
+              <HBox alignItems="Center" wrap="Wrap">
+                <Label text="{i18n>colPriority}" class="sapUiSmallMarginEnd" />
+                <Select selectedKey="{view>priority}" change=".onPriorityChange" width="12rem"
+                  editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                  items="{path:'view>/priorityOptions', templateShareable:true}">
+                  <core:Item key="{view>key}" text="{view>text}" />
+                </Select>
+                <ObjectStatus class="sapUiSmallMarginBegin" state="Success"
+                  text="{i18n>panelRecommendation}" icon="sap-icon://letter"
+                  visible="{view>uiState/isHigh}" />
+              </HBox>
+            </VBox>
+            <VBox class="polSection" visible="{= !${view>notInterviewedReason} }">
+              <Label text="{i18n>interviewSummary}" required="true" labelFor="summaryArea" />
+              <TextArea
+                id="summaryArea"
+                value="{view>interview/summary}"
+                valueLiveUpdate="true"
+                editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                valueState="{= ${view>/showErrors} &amp;&amp; ${view>uiState/summaryMissing} ? 'Error' : 'None' }"
+                rows="11"
+                width="100%"
+                placeholder="{i18n>interviewSummaryPlaceholder}" />
+            </VBox>
+          </IconTabFilter>
+
+          <!--
+            המלצה: מוצגת רק לעדיפות 1-3 (config.HIGH_PRIORITY_MAX). השדות דינמיים (key/label/value/required)
+            ולכן התאמה למסמכי ההמלצה של יואל נעשית ב-model/config.js בלבד.
+            שדות קצרים בשתי עמודות, שדות מרובי שורות ברוחב מלא.
+          -->
+          <IconTabFilter key="recommendation" icon="sap-icon://letter" text="{i18n>tabRecommendation}"
+            visible="{view>uiState/isHigh}">
+            <ScrollContainer height="100%" vertical="true">
+              <VBox class="polSection">
+                <Title text="{i18n>panelRecInterview}" level="H5" class="polSectionTitle" />
+                <l:Grid defaultSpan="XL6 L6 M6 S12" hSpacing="1" vSpacing="0.5" content="{view>recommendation/interviewFields}">
+                  <VBox>
+                    <layoutData>
+                      <l:GridData span="{= ${view>multiline} ? 'XL12 L12 M12 S12' : 'XL6 L6 M6 S12' }" />
+                    </layoutData>
+                    <Label text="{view>label}" required="{view>required}" />
+                    <TextArea value="{view>value}" valueLiveUpdate="true" rows="3" width="100%" visible="{view>multiline}"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}" />
+                    <Select selectedKey="{view>value}" width="100%" visible="{= !!${view>options} }"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }" forceSelection="false"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}"
+                      items="{path:'view>options', templateShareable:true}">
+                      <core:Item key="{view>key}" text="{view>text}" />
+                    </Select>
+                    <Input value="{view>value}" width="100%" visible="{= !${view>multiline} &amp;&amp; !${view>options} }"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}" />
+                  </VBox>
+                </l:Grid>
+              </VBox>
+              <VBox class="polSection">
+                <Title text="{i18n>panelRecDocument}" level="H5" class="polSectionTitle" />
+                <l:Grid defaultSpan="XL6 L6 M6 S12" hSpacing="1" vSpacing="0.5" content="{view>recommendation/documentFields}">
+                  <VBox>
+                    <layoutData>
+                      <l:GridData span="{= ${view>multiline} ? 'XL12 L12 M12 S12' : 'XL6 L6 M6 S12' }" />
+                    </layoutData>
+                    <Label text="{view>label}" required="{view>required}" />
+                    <TextArea value="{view>value}" valueLiveUpdate="true" rows="3" width="100%" visible="{view>multiline}"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}" />
+                    <Select selectedKey="{view>value}" width="100%" visible="{= !!${view>options} }"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }" forceSelection="false"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}"
+                      items="{path:'view>options', templateShareable:true}">
+                      <core:Item key="{view>key}" text="{view>text}" />
+                    </Select>
+                    <Input value="{view>value}" width="100%" visible="{= !${view>multiline} &amp;&amp; !${view>options} }"
+                      editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                      valueState="{parts:['view>/showErrors','view>required','view>value'], formatter:'.formatter.requiredState'}" />
+                  </VBox>
+                </l:Grid>
+              </VBox>
+            </ScrollContainer>
+          </IconTabFilter>
+
+          <!-- רקע, ניגוד עניינים, ראיונות קודמים וקבצים -->
+          <IconTabFilter key="background" icon="sap-icon://employee" text="{i18n>tabBackground}">
+            <ScrollContainer height="100%" vertical="true">
+              <VBox class="polSection">
+                <Title text="{i18n>sectionBackgroundDetails}" level="H5" class="polSectionTitle" />
+                <form:SimpleForm editable="false" layout="ResponsiveGridLayout"
+                  labelSpanXL="3" labelSpanL="3" labelSpanM="3" labelSpanS="12"
+                  columnsXL="1" columnsL="1" columnsM="1" singleContainerFullSize="true">
+                  <Label text="{i18n>lblFormerPolice}" />
+                  <ObjectStatus
+                    text="{= ${view>background/formerPolice} ? ${i18n>formerPoliceYes} : ${i18n>formerPoliceNo} }"
+                    state="{= ${view>background/formerPolice} ? 'Warning' : 'None' }"
+                    icon="{= ${view>background/formerPolice} ? 'sap-icon://alert' : '' }" />
+                  <!-- TODO: הרשאות הצגה של פרטי שירות במשטרה (ראה README, פער 3) -->
+                  <Label text="{i18n>lblServiceDetails}" visible="{= !!${view>background/formerPoliceText} }" />
+                  <Text
+                    text="{path:'view>background/formerPoliceText', formatter:'.formatFormerPoliceDetails'}"
+                    visible="{= !!${view>background/formerPoliceText} }" />
+                  <Label text="{i18n>lblOtherCompanies}" visible="{= ${view>background/otherCompanies}.length > 0 }" />
+                  <ObjectStatus
+                    text="{path:'view>background/otherCompaniesText', formatter:'.formatOtherCompanies'}"
+                    state="Error"
+                    icon="sap-icon://duplicate"
+                    visible="{= ${view>background/otherCompanies}.length > 0 }" />
+                  <Label text="{i18n>lblPreviousTenders}" />
+                  <Text text="{view>background/previousTendersCount}" />
+                  <Label text="{i18n>lblPreviousInterviews}" />
+                  <HBox>
+                    <Button
+                      text="{i18n>btnHistory}"
+                      icon="sap-icon://history"
+                      enabled="{= ${view>background/previousInterviewsCount} > 0 }"
+                      press=".onShowHistory" />
+                  </HBox>
+                </form:SimpleForm>
+              </VBox>
+              <!-- אישור ניגוד עניינים: מועמד לשעבר במשטרה בעדיפות 1-3 (config.FORMER_POLICE_REQUIRES_ACK) -->
+              <VBox class="polSection polSectionWarning"
+                visible="{= ${view>background/formerPolice} &amp;&amp; ${view>uiState/isHigh} }">
+                <Title text="{i18n>sectionConflict}" level="H5" class="polSectionTitle" />
+                <CheckBox
+                  text="{i18n>conflictAckLabel}"
+                  selected="{view>conflictAck}"
+                  editable="{= !${view>/readOnly} &amp;&amp; !${view>uiState/dupLocked} }"
+                  valueState="{= ${view>/showErrors} &amp;&amp; !${view>conflictAck} ? 'Error' : 'None' }" />
+                <Text text="{i18n>conflictAckHint}" class="polSubText" />
+              </VBox>
+            </ScrollContainer>
+          </IconTabFilter>
+
+          <!--
+            קבצים: קרוסלה (קו"ח, השכלה, נלווים ברמת מועמד + הצעת מחיר ברמת חברה).
+            TODO: תצוגה מקדימה אמיתית מ-DMS (dmsDocId) במקום כרטיס עם כפתור פתיחה.
+          -->
+          <IconTabFilter key="files" icon="sap-icon://attachment" text="{i18n>tabFiles}" count="{= ${view>files}.length }">
+            <VBox class="polCarouselHost" visible="{= ${view>files}.length > 0 }">
+              <Carousel height="20rem" showPageIndicator="true" arrowsPlacement="PageIndicator"
+                pages="{view>files}">
+                <VBox alignItems="Center" justifyContent="Center" height="100%" class="polFileCard">
+                  <core:Icon src="{path:'view>type', formatter:'.formatter.fileIcon'}" size="5rem" class="sapUiSmallMarginBottom" />
+                  <Title text="{view>fileName}" level="H4" wrapping="true" textAlign="Center" />
+                  <ObjectStatus text="{path:'view>type', formatter:'.formatter.fileTypeText'}" class="sapUiTinyMarginTop" />
+                  <Text text="{= ${view>scope} === 'company' ? ${i18n>fileScopeCompany} : ${i18n>fileScopeCandidate} }" class="polSubText" />
+                  <Button text="{i18n>btnOpenFile}" icon="sap-icon://action" press=".onOpenFile" class="sapUiSmallMarginTop" />
+                </VBox>
+              </Carousel>
+            </VBox>
+            <VBox class="polEmpty" alignItems="Center" visible="{= ${view>files}.length === 0 }">
+              <core:Icon src="sap-icon://document" size="2.5rem" />
+              <Text text="{i18n>noFiles}" />
+            </VBox>
+          </IconTabFilter>
+        </items>
+      </IconTabBar>
+    </content>
+
+    <!-- הבא/הקודם לפי סדר התצוגה בטבלה (אחרי סינון ומיון) -->
+    <buttons>
+      <Button text="{i18n>btnPrev}" icon="sap-icon://navigation-left-arrow" press=".onPrevCandidate" />
+      <Button text="{i18n>btnNext}" icon="sap-icon://navigation-right-arrow" press=".onNextCandidate" />
+      <Button text="{i18n>btnClose}" type="Emphasized" press=".onCloseCandidate" />
+    </buttons>
+  </Dialog>
+</core:FragmentDefinition>

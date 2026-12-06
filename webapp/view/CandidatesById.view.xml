@@ -1,0 +1,56 @@
+<mvc:View
+  controllerName="pol.tech.tender.controller.CandidatesById"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns="sap.m">
+  <!-- חיפוש: ספרות בלבד = ת"ז מדויקת. אחרת = חיפוש לפי שם (לפחות שתי אותיות), ובחירה מתוך ההתאמות. -->
+  <!--
+    מסך 1 - מבט מועמד: כניסה עם תעודת זהות בלבד. המסך אינו מציג רשימת מועמדים.
+    אחרי הזנת ת"ז מוצגים כל הפרטים וכל ההגשות של אותו מועמד (view/ProfileContent.fragment.xml, מודל "profile").
+    כדי לראות מכרז ישן עם כל המועמדים שלו נכנסים דרך המכרז (#/tender/<מספר מכרז>), לא דרך מסך זה.
+    מודל "byId": { query, valueState, valueStateText, found, emptyTitle, emptyHint }.
+  -->
+  <Page id="byIdPage" title="{i18n>byIdTitle}">
+    <content>
+      <VBox class="polCard sapUiSmallMargin">
+        <HBox alignItems="Center" wrap="Wrap" class="sapUiSmallMargin">
+          <Label text="{i18n>lblIdOrName}" labelFor="idInput" class="sapUiSmallMarginEnd" />
+          <Input
+            id="idInput"
+            value="{byId>/query}"
+            width="16rem"
+            maxLength="80"
+            placeholder="{i18n>idSearchPlaceholder}"
+            valueState="{byId>/valueState}"
+            valueStateText="{byId>/valueStateText}"
+            submit=".onSearch" />
+          <Button text="{i18n>btnSearch}" icon="sap-icon://search" type="Emphasized"
+            press=".onSearch" class="sapUiSmallMarginBegin" />
+          <Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>btnClearSearch}"
+            press=".onClear" class="sapUiTinyMarginBegin" />
+        </HBox>
+      </VBox>
+
+      <!-- חיפוש לפי שם: כמה התאמות, בחירת מועמד -->
+      <VBox class="polCard sapUiSmallMargin" visible="{= !${byId>/found} &amp;&amp; ${byId>/matches}.length > 0 }">
+        <Title text="{byId>/matchesTitle}" level="H5" class="sapUiSmallMargin" />
+        <List items="{byId>/matches}" mode="None" showSeparators="Inner">
+          <StandardListItem type="Active" press=".onPickMatch"
+            icon="sap-icon://person-placeholder"
+            title="{byId>fullName}"
+            description="{i18n>colIdNumber} {byId>idNumber}" />
+        </List>
+      </VBox>
+
+      <!-- לפני חיפוש / לא נמצא -->
+      <VBox class="polEmpty" alignItems="Center" visible="{= !${byId>/found} &amp;&amp; ${byId>/matches}.length === 0 }">
+        <core:Icon src="sap-icon://search" size="2.5rem" />
+        <Title text="{byId>/emptyTitle}" level="H4" titleStyle="H5" />
+        <Text text="{byId>/emptyHint}" class="polEmptyHint" />
+      </VBox>
+
+      <!-- פרטי המועמד וכל ההגשות -->
+      <VBox id="profileHost" visible="{byId>/found}" />
+    </content>
+  </Page>
+</mvc:View>

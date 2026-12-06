@@ -1,0 +1,8 @@
+node_modules/
+.devcache/
+
+# Local source material and environment-specific files
+ODATA/
+מידע מאוריאל/
+טבלאות במערכת/
+

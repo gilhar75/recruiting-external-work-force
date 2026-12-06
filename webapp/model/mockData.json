@@ -1,0 +1,250 @@
+{
+  "_doc": {
+    "purpose": "נתוני Mock שמדמים את חבילת ה-JSON מ-TIPCO: מכרז -> חברות (הצעת מחיר) -> מועמדים -> קבצים.",
+    "note_json_comments": "JSON אינו תומך בהערות, ולכן ההסברים נמצאים בשדות שמתחילים ב-_doc / _comment. הקוד מתעלם משדות אלה.",
+    "note_fake_data": "כל השמות, ת\"ז ומספרי המכרזים בקובץ בדויים לצורכי פיתוח בלבד. אין להזין לכאן נתוני אמת מהרשת הסגורה.",
+    "mapping_to_z_tables": {
+      "tender": "טבלת Z מכרז (TODO: שם הטבלה ושדות מפתח - לאשר מול אליצור)",
+      "candidate": "טבלת Z מכרז + ת\"ז (מועמדות למכרז). company/bid נשמרים כשדות במועמדות או בטבלה נפרדת - לא הוכרע",
+      "files": "טבלה צדדית המקשרת ל-DMS (שדה dmsDocId הוא המזהה ב-DMS)"
+    },
+    "todo": [
+      "מבנה ה-JSON הסופי מול TIPCO טרם אושר (אליצור/TIPCO).",
+      "מקור נתוני 'עובד משטרה בעבר' (formerPolice) והרשאות הצגה טרם הוגדרו.",
+      "ראיונות קודמים נגזרים כאן מתוך מכרזים סגורים באותו קובץ. במערכת אמיתית - טבלה/שירות היסטוריה."
+    ]
+  },
+
+  "tenders": [
+    {
+      "_doc": "מכרז פעיל - זה המכרז שהרמ\"ד עובד עליו (נפתח ב-#/tender/2025-0142).",
+      "tenderId": "2025-0142",
+      "title": "כוח אדם טכנולוגי - פיתוח ו-DevOps",
+      "status": "",
+      "positionDetails": {
+        "_doc": "פרטי המשרה לפי 'נספח לתיחור'. משמשים במכתב ההמלצה (שם פרויקט, היקף, אשכול ורמה, שם תפקיד).",
+        "projectName": "פרויקט לדוגמה",
+        "scopePercent": 100,
+        "cluster": "אשכול 5.1",
+        "level": "רמה ג",
+        "roleName": "מפתח Backend",
+        "positionsCount": 1,
+        "location": "ירושלים",
+        "rateCap": null
+      },
+      "marom": {
+        "_doc": "פרטי החבילה שהתקבלה מ'מרום' לאחר אישור ועדת HANA וסיום ב'נעמה'.",
+        "packageId": "MAROM-2025-0142",
+        "hanaCommitteeApproved": true,
+        "naamaClosed": true
+      },
+      "existingSystem": {
+        "_doc": "חיווים שמוצגים לרמ\"ד במערכת הקיימת (המערכת הלוגיסטית). משוכפלים כאן כדי להציגם בכותרת המסך.",
+        "packageReceivedFromMarom": true,
+        "packageReceivedDate": "2025-11-02",
+        "ramadFinished": false,
+        "lastChangeDate": "2025-11-18"
+      },
+      "summaryFile": {
+        "_doc": "קובץ מסכם / תיקיית מכרז.",
+        "fileId": "F-T-0001",
+        "fileName": "סיכום_מכרז_2025-0142.pdf",
+        "dmsDocId": "DMS-000001"
+      },
+      "companies": [
+        {
+          "companyId": "C-101",
+          "name": "טכנו-סופט בע\"מ",
+          "bid": {
+            "_doc": "הצעת המחיר של החברה. הקובץ משויך לחברה ולא למועמד.",
+            "file": { "fileId": "F-C101-BID", "fileName": "הצעת_מחיר_טכנו-סופט.pdf", "type": "BID", "dmsDocId": "DMS-000010" }
+          },
+          "candidates": [
+            {
+              "idNumber": "111111118",
+              "fullName": "דנה כהן",
+              "thresholds": { "education": true, "experience": true },
+              "files": [
+                { "fileId": "F-1001", "fileName": "קורות_חיים_דנה_כהן.pdf", "type": "CV", "dmsDocId": "DMS-001001" },
+                { "fileId": "F-1002", "fileName": "תעודת_תואר_דנה_כהן.pdf", "type": "EDUCATION", "dmsDocId": "DMS-001002" }
+              ],
+              "interview": {
+                "_doc": "scores: ערכים כמחרוזות '0'..'10' או '' אם לא הוזן (בגלל Select). finalScore מחושב אוטומטית (ממוצע 4 הפרמטרים).",
+                "summary": "מועמדת חזקה, ניסיון עשיר בפיתוח Backend ובעבודה בסביבות מבצעיות.",
+                "scores": { "professional": "9", "experience": "8", "personal": "9", "impression": "10" },
+                "finalScore": 9
+              },
+              "priority": "1",
+              "recommendation": {
+                "_doc": "שדות המלצה לעדיפות 1-3. מבנה גמיש (מערך של key/label/value/required). הרשימה הסופית תיגזר מדוגמאות יואל.",
+                "interviewFields": [
+                  { "key": "interviewMethod", "label": "אופן ביצוע הראיון", "value": "אישי", "required": true },
+                  { "key": "educationFit", "label": "התרשמות - התאמת השכלה לדרישת המכרז", "value": "עומדת בתנאים, בעלת השכלה והכשרה רלוונטיות.", "required": true },
+                  { "key": "experienceFit", "label": "התרשמות - התאמת ניסיון לדרישות המכרז", "value": "ניסיון עשיר בפיתוח Backend.", "required": true },
+                  { "key": "general", "label": "כללי", "value": "מועמדת מתאימה מאוד לדרישות המשרה.", "required": true }
+                ],
+                "documentFields": []
+              }
+            },
+            {
+              "idNumber": "222222226",
+              "fullName": "יוסי לוי",
+              "files": [
+                { "fileId": "F-1003", "fileName": "קורות_חיים_יוסי_לוי.pdf", "type": "CV", "dmsDocId": "DMS-001003" },
+                { "fileId": "F-1004", "fileName": "המלצה_ממעסיק_קודם.pdf", "type": "SUPPORTING", "dmsDocId": "DMS-001004" }
+              ],
+              "interview": {
+                "summary": "ניסיון רב, מכיר את סביבת העבודה. תקשורת טובה.",
+                "scores": { "professional": "8", "experience": "9", "personal": "7", "impression": "8" },
+                "finalScore": 8
+              },
+              "priority": "2",
+              "recommendation": {
+                "interviewFields": [
+                  { "key": "interviewMethod", "label": "אופן ביצוע הראיון", "value": "אישי", "required": true },
+                  { "key": "educationFit", "label": "התרשמות - התאמת השכלה לדרישת המכרז", "value": "", "required": true },
+                  { "key": "experienceFit", "label": "התרשמות - התאמת ניסיון לדרישות המכרז", "value": "", "required": true },
+                  { "key": "general", "label": "כללי", "value": "", "required": true }
+                ],
+                "documentFields": []
+              }
+            }
+          ]
+        },
+        {
+          "companyId": "C-102",
+          "name": "דאטה-ליין מערכות",
+          "bid": {
+            "file": { "fileId": "F-C102-BID", "fileName": "הצעת_מחיר_דאטה-ליין.pdf", "type": "BID", "dmsDocId": "DMS-000011" }
+          },
+          "candidates": [
+            {
+              "idNumber": "333333334",
+              "fullName": "רונית אברהם",
+              "files": [
+                { "fileId": "F-1005", "fileName": "קורות_חיים_רונית_אברהם.pdf", "type": "CV", "dmsDocId": "DMS-001005" }
+              ],
+              "interview": {
+                "_doc": "דוגמה לנתונים חסרים: עדיפות 3 ללא שדות המלצה - 'סיים' יחסם.",
+                "summary": "ניסיון טוב בתחום הנתונים.",
+                "scores": { "professional": "7", "experience": "7", "personal": "8", "impression": "8" },
+                "finalScore": 7.5
+              },
+              "priority": "3",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            },
+            {
+              "idNumber": "555555550",
+              "fullName": "מיכל ברק",
+              "files": [
+                { "fileId": "F-1009", "fileName": "קורות_חיים_מיכל_ברק_דאטה-ליין.pdf", "type": "CV", "dmsDocId": "DMS-001009" }
+              ],
+              "interview": {
+                "_doc": "דוגמה למועמדת שהוגשה ע\"י שתי חברות באותו מכרז (גם סייבר-טק פתרונות). מסך המכרז מתריע, ו'סיים' חוסם עדיפות 1-3 כפולה לאותה ת\"ז.",
+                "summary": "",
+                "scores": { "professional": "", "experience": "", "personal": "", "impression": "" },
+                "finalScore": null
+              },
+              "priority": "",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            },
+            {
+              "idNumber": "444444442",
+              "fullName": "אלון מזרחי",
+              "files": [
+                { "fileId": "F-1006", "fileName": "קורות_חיים_אלון_מזרחי.pdf", "type": "CV", "dmsDocId": "DMS-001006" }
+              ],
+              "interview": {
+                "_doc": "דוגמה לראיון שטרם מולא - 'סיים' יחסם.",
+                "summary": "",
+                "scores": { "professional": "", "experience": "", "personal": "", "impression": "" },
+                "finalScore": null
+              },
+              "priority": "",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            }
+          ]
+        },
+        {
+          "companyId": "C-103",
+          "name": "סייבר-טק פתרונות",
+          "bid": {
+            "file": { "fileId": "F-C103-BID", "fileName": "הצעת_מחיר_סייבר-טק.pdf", "type": "BID", "dmsDocId": "DMS-000012" }
+          },
+          "candidates": [
+            {
+              "idNumber": "555555550",
+              "fullName": "מיכל ברק",
+              "files": [
+                { "fileId": "F-1007", "fileName": "קורות_חיים_מיכל_ברק.pdf", "type": "CV", "dmsDocId": "DMS-001007" },
+                { "fileId": "F-1008", "fileName": "אישורי_הכשרה.pdf", "type": "SUPPORTING", "dmsDocId": "DMS-001008" }
+              ],
+              "interview": {
+                "summary": "מועמדת סבירה, חסר ניסיון בסביבות גדולות.",
+                "scores": { "professional": "6", "experience": "5", "personal": "7", "impression": "7" },
+                "finalScore": 6.25
+              },
+              "priority": "",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "_doc": "מכרז סגור מהעבר. משמש לגזירת 'מכרזים קודמים' ו'ראיונות קודמים' (ת\"ז 111111118 ו-222222226 הופיעו גם בו).",
+      "tenderId": "2024-0987",
+      "title": "כוח אדם טכנולוגי - תשתיות",
+      "status": "D",
+      "marom": { "packageId": "MAROM-2024-0987", "hanaCommitteeApproved": true, "naamaClosed": true },
+      "existingSystem": { "packageReceivedFromMarom": true, "packageReceivedDate": "2024-05-10", "ramadFinished": true, "lastChangeDate": "2024-06-20" },
+      "companies": [
+        {
+          "companyId": "C-101",
+          "name": "טכנו-סופט בע\"מ",
+          "bid": { "file": null },
+          "candidates": [
+            {
+              "idNumber": "111111118",
+              "fullName": "דנה כהן",
+              "thresholds": { "education": true, "experience": true },
+              "files": [{ "fileId": "F-0901", "fileName": "קורות_חיים_דנה_כהן_2024.pdf", "type": "CV", "dmsDocId": "DMS-000901" }, { "fileId": "F-0902", "fileName": "תעודת_תואר_דנה_כהן.pdf", "type": "EDUCATION", "dmsDocId": "DMS-000902" }],
+              "interview": {
+                "interviewDate": "2024-06-02",
+                "interviewer": "רמ\"ד תשתיות (בדוי)",
+                "summary": "מועמדת טובה, חסר ניסיון בניהול צוות.",
+                "scores": { "professional": "8", "experience": "6", "personal": "8", "impression": "9" },
+                "finalScore": 7.75
+              },
+              "priority": "",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            },
+            {
+              "idNumber": "222222226",
+              "fullName": "יוסי לוי",
+              "files": [{ "fileId": "F-0903", "fileName": "קורות_חיים_יוסי_לוי_2024.pdf", "type": "CV", "dmsDocId": "DMS-000903" }],
+              "interview": {
+                "interviewDate": "2024-06-03",
+                "interviewer": "רמ\"ד תשתיות (בדוי)",
+                "summary": "ניסיון טכני חזק.",
+                "scores": { "professional": "8", "experience": "8", "personal": "6", "impression": "7" },
+                "finalScore": 7.25
+              },
+              "priority": "2",
+              "recommendation": { "interviewFields": [], "documentFields": [] }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+
+  "personBackground": {
+    "_doc": "רקע לפי ת\"ז, ממקור שאינו המכרזים (מערכת משאבי אנוש / רשומת עובד). TODO: לאשר את המקור, הטבלאות וההרשאות. יוצג רק לרמ\"ד מורשה.",
+    "222222226": {
+      "formerPolice": true,
+      "formerPoliceDetails": { "unit": "יחידה טכנולוגית (בדוי)", "fromYear": 2015, "toYear": 2021 }
+    }
+  }
+}

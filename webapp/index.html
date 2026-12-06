@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>ניהול מועמדים - אזרחי כוח אדם טכנולוגיים</title>
+  <!--
+    טעינת SAPUI5: הנתיב resources/sap-ui-core.js מסופק ע"י ui5 serve (לפי ui5.yaml) ולכן עובד גם ברשת סגורה
+    כשהתלויות מותקנות מקומית. בפריסה לשרת SAP (ABAP/BSP) הנתיב מסופק ע"י השרת עצמו.
+    sap-ui-rtl=true: הפעלת תצוגה מימין לשמאל.
+  -->
+  <script
+    id="sap-ui-bootstrap"
+    src="resources/sap-ui-core.js"
+    data-sap-ui-theme="sap_horizon"
+    data-sap-ui-language="he"
+    data-sap-ui-rtl="true"
+    data-sap-ui-resourceroots='{"pol.tech.tender": "./"}'
+    data-sap-ui-oninit="module:sap/ui/core/ComponentSupport"
+    data-sap-ui-compatVersion="edge"
+    data-sap-ui-async="true"
+    data-sap-ui-log-level="ERROR">
+  </script>
+</head>
+<body class="sapUiBody">
+  <div data-sap-ui-component data-name="pol.tech.tender" data-id="container" data-settings='{"id":"pol.tech.tender"}' data-handle-validation="true"></div>
+</body>
+</html>

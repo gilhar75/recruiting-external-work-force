@@ -1,0 +1,39 @@
+<core:FragmentDefinition
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core">
+  <!--
+    חלון "ראיונות קודמים" של אותו מועמד (לקריאה בלבד).
+    מודל "history": { title, items[] } - מוצב ע"י TenderCandidates.controller.onShowHistory.
+    TODO: מקור הנתונים והרשאות הצגה - להשלים (ראה README, פער 3).
+  -->
+  <Dialog title="{history>/title}" contentWidth="50rem" resizable="true" draggable="true" class="polDialog">
+    <content>
+      <Table items="{history>/items}" class="polCard polTable sapUiSizeCompact" noDataText="{i18n>historyEmpty}">
+        <columns>
+          <Column width="9rem"><Text text="{i18n>historyTender}" /></Column>
+          <Column width="7rem"><Text text="{i18n>historyDate}" /></Column>
+          <Column width="9rem"><Text text="{i18n>historyInterviewer}" /></Column>
+          <Column width="5rem" hAlign="Center"><Text text="{i18n>historyScore}" /></Column>
+          <Column><Text text="{i18n>interviewSummary}" /></Column>
+        </columns>
+        <items>
+          <ColumnListItem>
+            <cells>
+              <VBox>
+                <Text text="{history>tenderTitle}" class="polPersonName" />
+                <Text text="{history>tenderId}" class="polSubText" />
+              </VBox>
+              <Text text="{history>date}" />
+              <Text text="{history>interviewer}" />
+              <ObjectNumber number="{history>finalScore}" emphasized="true" />
+              <Text text="{history>summary}" />
+            </cells>
+          </ColumnListItem>
+        </items>
+      </Table>
+    </content>
+    <endButton>
+      <Button text="{i18n>btnClose}" press=".onCloseHistory" />
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

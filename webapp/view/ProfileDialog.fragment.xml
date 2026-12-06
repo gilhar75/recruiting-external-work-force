@@ -1,0 +1,176 @@
+<!-- [לא בשימוש: הוחלף ב-ProfileContent.fragment.xml (תוכן בתוך מסך 1). נשמר עד אישור מחיקה] -->
+<core:FragmentDefinition
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core"
+  xmlns:l="sap.ui.layout">
+  <!--
+    מבט מועמד (לפי ת"ז) - חלון פרופיל לקריאה בלבד, מחובר למודל "profile" (רשומה אחת מ-getCandidatesById).
+    לשוניות: סקירה | הופעות במכרזים (עם מעבר למכרז) | ראיונות קודמים | קבצים (קרוסלה מכל המכרזים).
+    מכרז סגור/שהרמ"ד סיים נפתח ממסך זה במצב קריאה בלבד (נקבע ב-TenderDataService.isTenderLocked).
+    TODO: הרשאות הצגה (מידע "עובד משטרה בעבר" רגיש) ומקור נתוני ההיסטוריה - ראה README, פער 3.
+  -->
+  <Dialog
+    id="profileDialog"
+    contentWidth="58rem"
+    contentHeight="36rem"
+    resizable="true"
+    draggable="true"
+    class="polDialog polDialogTall"
+    verticalScrolling="false">
+    <customHeader>
+      <Toolbar class="polDlgHeader" height="auto" design="Transparent" style="Clear">
+        <Avatar
+          displaySize="M"
+          displayShape="Circle"
+          backgroundColor="Accent6"
+          src="sap-icon://person-placeholder" />
+        <VBox>
+          <Title text="{profile>fullName}" level="H2" titleStyle="H3" class="polDlgTitle" />
+          <Text text="{i18n>colIdNumber} {profile>idNumber}" class="polSubText" />
+        </VBox>
+        <ToolbarSpacer />
+        <ObjectStatus
+          text="{i18n>formerPoliceYes}"
+          state="Warning"
+          icon="sap-icon://alert"
+          inverted="true"
+          visible="{profile>formerPolice}" />
+      </Toolbar>
+    </customHeader>
+
+    <content>
+      <IconTabBar id="profileTabs" class="sapUiResponsiveContentPadding" stretchContentHeight="true"
+        expandable="false" applyContentPadding="true">
+        <items>
+
+          <!-- סקירה -->
+          <IconTabFilter key="overview" icon="sap-icon://hint" text="{i18n>tabOverview}">
+            <VBox>
+              <HBox class="polKpiRow">
+                <VBox class="polKpi">
+                  <Label text="{i18n>colTendersCount}" />
+                  <ObjectNumber class="polKpiValue" number="{profile>tendersCount}" emphasized="true" />
+                </VBox>
+                <VBox class="polKpi">
+                  <Label text="{i18n>colLastInterviewScore}" />
+                  <ObjectNumber class="polKpiValue" number="{path:'profile>lastFinalScore', formatter:'.formatter.scoreText'}" emphasized="true" />
+                </VBox>
+                <VBox class="polKpi">
+                  <Label text="{i18n>colLastTender}" />
+                  <Text text="{profile>lastTenderTitle}" class="polPersonName" />
+                  <Text text="{profile>lastTenderId}" class="polSubText" />
+                </VBox>
+              </HBox>
+              <VBox class="polSection">
+                <Title text="{i18n>sectionFlags}" level="H5" class="polSectionTitle" />
+                <HBox class="polChips">
+                  <ObjectStatus
+                    text="{= ${profile>formerPolice} ? ${i18n>formerPoliceYes} : ${i18n>formerPoliceNo} }"
+                    state="{= ${profile>formerPolice} ? 'Warning' : 'None' }"
+                    icon="{= ${profile>formerPolice} ? 'sap-icon://alert' : 'sap-icon://accept' }" />
+                  <ObjectStatus
+                    text="{i18n>profileMultiTender}"
+                    state="Information"
+                    icon="sap-icon://repost"
+                    visible="{profile>multiTender}" />
+                  <ObjectStatus
+                    text="{i18n>profileEverHigh}"
+                    state="Success"
+                    icon="sap-icon://favorite"
+                    visible="{profile>everHigh}" />
+                </HBox>
+                <!-- TODO: הרשאות הצגה של פרטי שירות במשטרה -->
+                <Text
+                  class="sapUiSmallMarginTop"
+                  text="{path:'profile>formerPoliceText', formatter:'.formatFormerPoliceDetails'}"
+                  visible="{= !!${profile>formerPoliceText} }" />
+              </VBox>
+            </VBox>
+          </IconTabFilter>
+
+          <!-- הופעות במכרזים: מעבר למכרז (קריאה בלבד אם נעול) -->
+          <IconTabFilter key="appearances" icon="sap-icon://list" text="{i18n>tabAppearances}" count="{= ${profile>appearances}.length }">
+            <ScrollContainer height="100%" vertical="true">
+              <Table items="{profile>appearances}" class="polCard polTable sapUiSizeCompact" noDataText="{i18n>historyEmpty}">
+                <columns>
+                  <Column><Text text="{i18n>historyTender}" /></Column>
+                  <Column><Text text="{i18n>colCompany}" /></Column>
+                  <Column width="7rem"><Text text="{i18n>historyDate}" /></Column>
+                  <Column width="5rem" hAlign="Center"><Text text="{i18n>colFinalScore}" /></Column>
+                  <Column width="5rem" hAlign="Center"><Text text="{i18n>colPriority}" /></Column>
+                  <Column width="8rem"><Text text="{i18n>colTenderState}" /></Column>
+                  <Column width="4rem" hAlign="Center"><Text text="{i18n>colOpenTender}" /></Column>
+                </columns>
+                <items>
+                  <ColumnListItem>
+                    <cells>
+                      <VBox>
+                        <Text text="{profile>tenderTitle}" class="polPersonName" />
+                        <Text text="{profile>tenderId}" class="polSubText" />
+                      </VBox>
+                      <Text text="{profile>companyName}" />
+                      <Text text="{profile>date}" />
+                      <ObjectNumber class="polFinalScore" emphasized="true" number="{path:'profile>finalScore', formatter:'.formatter.scoreText'}" />
+                      <Text text="{path:'profile>priority', formatter:'.formatter.priorityText'}" />
+                      <ObjectStatus
+                        text="{= ${profile>locked} ? ${i18n>tenderReadOnlyShort} : ${i18n>tenderStatusOpen} }"
+                        icon="{= ${profile>locked} ? 'sap-icon://locked' : 'sap-icon://edit' }"
+                        state="{= ${profile>locked} ? 'None' : 'Warning' }" />
+                      <Button icon="sap-icon://navigation-right-arrow" type="Transparent"
+                        tooltip="{i18n>colOpenTender}" press=".onOpenTender" />
+                    </cells>
+                  </ColumnListItem>
+                </items>
+              </Table>
+            </ScrollContainer>
+          </IconTabFilter>
+
+          <!-- ראיונות קודמים (עם תוכן בלבד) -->
+          <IconTabFilter key="interviews" icon="sap-icon://history" text="{i18n>tabInterviews}" count="{= ${profile>interviews}.length }">
+            <ScrollContainer height="100%" vertical="true">
+              <List items="{profile>interviews}" noDataText="{i18n>historyEmpty}" showSeparators="None"
+                backgroundDesign="Transparent">
+                <CustomListItem>
+                  <VBox class="polSection">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center">
+                      <Title text="{profile>tenderId} - {profile>tenderTitle}" level="H5" />
+                      <ObjectNumber number="{path:'profile>finalScore', formatter:'.formatter.scoreText'}"
+                        unit="{i18n>colFinalScore}" emphasized="true" />
+                    </HBox>
+                    <Text text="{profile>interviewDate} {profile>interviewer}" class="polSubText sapUiTinyMarginBottom" />
+                    <Text text="{profile>summary}" />
+                  </VBox>
+                </CustomListItem>
+              </List>
+            </ScrollContainer>
+          </IconTabFilter>
+
+          <!-- קבצים מכל המכרזים: קרוסלה. TODO: תצוגה מקדימה מ-DMS -->
+          <IconTabFilter key="files" icon="sap-icon://attachment" text="{i18n>tabFiles}" count="{= ${profile>files}.length }">
+            <Carousel height="20rem" showPageIndicator="true" arrowsPlacement="PageIndicator" class="polCarouselHost"
+              pages="{profile>files}" visible="{= ${profile>files}.length > 0 }">
+              <VBox alignItems="Center" justifyContent="Center" height="100%" class="polFileCard">
+                <core:Icon src="{path:'profile>type', formatter:'.formatter.fileIcon'}" size="5rem" class="sapUiSmallMarginBottom" />
+                <Title text="{profile>fileName}" level="H4" wrapping="true" textAlign="Center" />
+                <ObjectStatus text="{path:'profile>type', formatter:'.formatter.fileTypeText'}" class="sapUiTinyMarginTop" />
+                <Text text="{i18n>historyTender}: {profile>tenderId} - {profile>tenderTitle}" />
+                <Text text="{profile>companyName}" />
+                <Button text="{i18n>btnOpenFile}" icon="sap-icon://action" press=".onOpenFile" class="sapUiSmallMarginTop" />
+              </VBox>
+            </Carousel>
+            <VBox class="polEmpty" alignItems="Center" visible="{= ${profile>files}.length === 0 }">
+              <core:Icon src="sap-icon://document" size="2.5rem" />
+              <Text text="{i18n>noFiles}" />
+            </VBox>
+          </IconTabFilter>
+        </items>
+      </IconTabBar>
+    </content>
+
+    <buttons>
+      <Button text="{i18n>btnPrev}" icon="sap-icon://navigation-left-arrow" press=".onPrevProfile" />
+      <Button text="{i18n>btnNext}" icon="sap-icon://navigation-right-arrow" press=".onNextProfile" />
+      <Button text="{i18n>btnClose}" type="Emphasized" press=".onCloseProfile" />
+    </buttons>
+  </Dialog>
+</core:FragmentDefinition>

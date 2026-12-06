@@ -1,0 +1,376 @@
+<mvc:View
+  controllerName="pol.tech.tender.controller.TenderCandidates"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns="sap.m">
+  <!--
+    מסך 2 - רשימת מועמדים לפי מכרז (מסך העבודה של הרמ"ד).
+    מודל "view": ראה תיעוד ב-TenderCandidates.controller.js.
+
+    מבנה המסך:
+      0. הודעות: קריאה בלבד / שוחזרה טיוטה מקומית.
+      1. פס חיווים (חבילה ממרום / הרמ"ד סיים / שינוי אחרון) - מגיע מהמערכת הקיימת + קובץ סיכום מכרז.
+      2. התקדמות (X מתוך N מועמדים) ופאנל סיכום חברות והצעות מחיר.
+      3. טבלת מועמדים עם חיפוש/סינון/מיון: רקע, 4 פרמטרים (0-10), ציון סופי (מחושב), סיכום, תעדוף.
+      4. פאנל פרטי מועמד נבחר: רקע, קבצים, סיכום ראיון, שדות המלצה (רק בעדיפות 1-3).
+      5. Footer: "הפק מסמכים" (פעולה משנית, ראה GenerateDocsDialog.fragment.xml), "סיים" ו"בטל מכרז".
+
+    עקרון: אין שליחה אוטומטית. ההזנות נשמרות במודל המקומי ובטיוטה מקומית (localStorage) עד "סיים".
+    TODO: "שמירה שוטפת" אמיתית (בשרת) - לא הוגדר היכן נשמרת. הטיוטה המקומית היא תחליף זמני.
+
+    בעמודות הציון: המפתחות חייבים להתאים ל-config.INTERVIEW_PARAMS (professional, personal, experience, impression).
+    ערכי ValueState בשגיאה מוצגים רק אחרי לחיצה על "סיים" (view>/showErrors).
+  -->
+  <Page
+    id="tenderPage"
+    title="{parts:[{path:'view>/tender/tenderId'}], formatter:'.formatTenderTitle'}"
+    showNavButton="true"
+    navButtonPress=".onNavBack"
+    busy="{view>/busy}">
+
+    <content>
+      <!-- 0. הודעות מצב -->
+      <MessageStrip
+        text="{view>/readOnlyText}"
+        type="Information"
+        showIcon="true"
+        visible="{view>/readOnly}"
+        class="sapUiTinyMargin" />
+      <MessageStrip
+        text="{view>/draft/restoredText}"
+        type="Warning"
+        showIcon="true"
+        visible="{view>/draft/restored}"
+        class="sapUiTinyMargin">
+        <link>
+          <Link text="{i18n>draftDiscard}" press=".onDiscardDraft" />
+        </link>
+      </MessageStrip>
+
+      <MessageStrip
+        text="{i18n>odataLimitations}"
+        type="Information"
+        showIcon="true"
+        visible="{view>/odataMode}"
+        class="sapUiTinyMargin" />
+
+      <!-- 1. חיווים מהמערכת הקיימת -->
+      <VBox class="polCard polHeaderCard">
+        <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+          <Title text="{view>/tender/title}" level="H2" titleStyle="H2" wrapping="true" class="polHeaderTitle" />
+          <Button
+            text="{i18n>btnTenderSummary}"
+            icon="sap-icon://pdf-attachment"
+            type="Default"
+            visible="{= !!${view>/tender/summaryFile} }"
+            press=".onOpenTenderSummary" />
+        </HBox>
+        <HBox class="polMetaRow">
+          <VBox class="polMetaItem">
+            <Label text="{i18n>tenderPackageReceived}" class="polMetaLabel" />
+            <ObjectStatus
+              text="{= ${view>/tender/existingSystem/packageReceivedDate} || '-' }"
+              inverted="false"
+              icon="{= ${view>/tender/existingSystem/packageReceivedFromMarom} === null ? '' : ${view>/tender/existingSystem/packageReceivedFromMarom} ? 'sap-icon://accept' : 'sap-icon://error' }"
+              state="{= ${view>/tender/existingSystem/packageReceivedFromMarom} === null ? 'None' : ${view>/tender/existingSystem/packageReceivedFromMarom} ? 'Success' : 'Error' }" />
+          </VBox>
+          <VBox class="polMetaItem">
+            <Label text="{i18n>tenderLastChange}" class="polMetaLabel" />
+            <ObjectStatus text="{= ${view>/tender/existingSystem/lastChangeDate} || '-' }" />
+          </VBox>
+          <VBox class="polMetaItem">
+            <Label text="{i18n>tenderStatusLabel}" class="polMetaLabel" />
+            <ObjectStatus
+              inverted="true"
+              text="{parts:['view>/tender/status','view>/tender/existingSystem/ramadFinished'], formatter:'.formatTenderStatus'}"
+              state="{parts:['view>/tender/status','view>/tender/existingSystem/ramadFinished'], formatter:'.formatter.tenderStatusState'}" />
+          </VBox>
+        </HBox>
+
+        <!-- 2א. התקדמות -->
+        <HBox class="polProgressRow" alignItems="Center">
+          <Label text="{i18n>progressTitle}" class="sapUiSmallMarginEnd" />
+          <ProgressIndicator
+            width="24rem"
+            percentValue="{view>/progress/percent}"
+            displayValue="{view>/progress/text}"
+            showValue="true"
+            state="{parts:['view>/progress/done','view>/progress/total'], formatter:'.formatter.progressState'}" />
+        </HBox>
+      </VBox>
+
+      <!-- 2ב. סיכום חברות (ללא נתוני מחיר - לא רלוונטי לתהליך זה). -->
+      <Panel headerText="{i18n>panelCompanies}" expandable="true" expanded="true" class="polCard">
+        <Text text="{i18n>companyFilterHint}" class="polHint" />
+        <Table
+          id="companiesTable"
+          items="{view>/companies}"
+          mode="None"
+          showSeparators="Inner"
+          updateFinished=".onCompaniesUpdateFinished"
+          class="sapUiSizeCompact polTable polCompaniesTable">
+          <columns>
+            <Column><Text text="{i18n>colCompany}" /></Column>
+            <Column hAlign="Center" width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colCandidatesCount}" /></Column>
+            <Column hAlign="Center" width="5rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colDoneCount}" /></Column>
+            <Column hAlign="Center" width="6rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colHighCount}" /></Column>
+            <Column hAlign="Center" width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>colAvgScore}" /></Column>
+            <Column width="13rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>panelFiles}" /></Column>
+          </columns>
+          <items>
+            <ColumnListItem type="Active" press=".onCompanyPress" tooltip="{i18n>companyRowTooltip}"
+              highlight="{= ${view>companyId} === ${view>/filter/company} ? 'Information' : 'None' }">
+              <cells>
+                <Text text="{view>name}" class="polPersonName" />
+                <VBox alignItems="Center">
+                  <Text text="{view>candidateCount}" />
+                  <Text
+                    class="polSubText"
+                    text="{parts:['view>companyId','view>/companyVisible','view>candidateCount'], formatter:'.formatCompanyVisible'}"
+                    visible="{parts:['view>companyId','view>/companyVisible','view>candidateCount'], formatter:'.formatCompanyVisibleShown'}" />
+                </VBox>
+                <Text text="{view>doneCount}/{view>candidateCount}" />
+                <Text text="{view>highCount}" />
+                <Text text="{path:'view>avgFinalScore', formatter:'.formatter.avgText'}" />
+                <Link
+                  text="{view>bidFile/fileName}"
+                  visible="{= !!${view>bidFile} }"
+                  press=".onOpenBidFile" />
+              </cells>
+            </ColumnListItem>
+          </items>
+        </Table>
+      </Panel>
+
+      <!-- 3. טבלת מועמדים -->
+      <Table
+        id="candidatesTable"
+        items="{view>/candidates}"
+        mode="None"
+        updateFinished=".onTableUpdateFinished"
+        class="polCard polTable sapUiSizeCompact"
+        ariaLabelledBy="candidatesTitle"
+        sticky="ColumnHeaders,HeaderToolbar,InfoToolbar">
+        <infoToolbar>
+          <OverflowToolbar id="companyFilterBar" design="Info" visible="{= !!${view>/filter/company} }">
+            <Tokenizer editable="true" width="auto" tokenDelete=".onClearCompanyFilter" class="polFilterToken">
+              <Token
+                key="company"
+                text="{parts:['view>/filter/company','view>/companies'], formatter:'.formatCompanyChip'}" />
+            </Tokenizer>
+            <ToolbarSpacer />
+            <Button text="{i18n>btnShowAllCompanies}" type="Transparent" press=".onClearCompanyFilter" />
+          </OverflowToolbar>
+        </infoToolbar>
+        <noData>
+          <VBox class="polEmpty" alignItems="Center">
+            <core:Icon src="sap-icon://search" size="2.5rem" />
+            <Title text="{i18n>noCandidates}" level="H4" titleStyle="H5" />
+            <Text text="{i18n>noCandidatesHint}" class="polEmptyHint" />
+          </VBox>
+        </noData>
+        <headerToolbar>
+          <OverflowToolbar>
+            <Title id="candidatesTitle" text="{i18n>candidatesTitle}" />
+            <Text text="{parts:['view>/visibleCount','view>/candidates'], formatter:'.formatVisibleCount'}" />
+            <ToolbarSpacer />
+            <SearchField
+              width="16rem"
+              placeholder="{i18n>searchCandidatesPlaceholder}"
+              value="{view>/filter/query}"
+              search=".onCandidateSearch"
+              liveChange=".onCandidateSearch" />
+            <Select
+              width="11rem"
+              selectedKey="{view>/filter/company}"
+              items="{view>/companyFilterOptions}"
+              tooltip="{i18n>colCompany}"
+              change=".onFilterChange">
+              <core:Item key="{view>key}" text="{view>text}" />
+            </Select>
+            <Select
+              width="11rem"
+              selectedKey="{view>/filter/status}"
+              items="{view>/statusOptions}"
+              change=".onFilterChange">
+              <core:Item key="{view>key}" text="{view>text}" />
+            </Select>
+            <Select
+              width="14rem"
+              selectedKey="{view>/filter/sort}"
+              items="{view>/sortOptions}"
+              change=".onFilterChange">
+              <core:Item key="{view>key}" text="{view>text}" />
+            </Select>
+            <Button icon="sap-icon://clear-filter" tooltip="{i18n>btnClearFilters}" press=".onClearFilters" />
+          </OverflowToolbar>
+        </headerToolbar>
+        <columns>
+          <Column minScreenWidth="Desktop" demandPopin="true" width="12rem"><Text text="{i18n>colFullName}" /></Column>
+          <Column minScreenWidth="1100px" demandPopin="true" width="9rem"><Text text="{i18n>colCompany}" /></Column>
+          <!-- 4 פרמטרים. המפתחות חייבים להתאים ל-config.INTERVIEW_PARAMS -->
+          <Column width="5.5rem"><Text text="{i18n>colScore1}" wrapping="true" /></Column>
+          <Column width="5.5rem"><Text text="{i18n>colScore2}" wrapping="true" /></Column>
+          <Column width="5.5rem"><Text text="{i18n>colScore3}" wrapping="true" /></Column>
+          <Column width="5.5rem"><Text text="{i18n>colScore4}" wrapping="true" /></Column>
+          <Column width="5rem" hAlign="Center"><Text text="{i18n>colFinalScore}" /></Column>
+          <Column width="5rem" hAlign="Center"><Text text="{i18n>colSummary}" /></Column>
+          <Column width="10rem"><Text text="{i18n>colPriority}" /></Column>
+          <Column width="3.5rem" hAlign="Center"><Text text="{i18n>colDetails}" /></Column>
+        </columns>
+        <items>
+          <!-- highlight: אדום = נכשל בוולידציה (אחרי "סיים"), ירוק = עדיפות 1-3 -->
+          <ColumnListItem
+            type="Active" press=".onOpenCandidate"
+            highlight="{= ${view>uiState/hasError} ? 'Error' : (${view>uiState/isHigh} ? 'Success' : 'None') }">
+            <cells>
+              <HBox alignItems="Center" class="polPersonCell">
+                <Avatar
+                  displaySize="XS"
+                  displayShape="Circle"
+                  backgroundColor="Accent6"
+                  src="sap-icon://person-placeholder" />
+                <VBox>
+                  <Text text="{view>fullName}" class="polPersonName" />
+                  <Text text="{view>idNumber}" class="polPersonId" />
+                  <!-- חיווי "במבט אחד": עבד במשטרה / הופיע במכרזים קודמים (תמיד גלוי, גם כשעמודת הרקע מקופלת) -->
+                  <HBox class="polBadgeRow" wrap="Wrap">
+                    <ObjectStatus
+                      class="polBadge polBadgePolice"
+                      text="{i18n>badgeFormerPolice}"
+                      icon="sap-icon://alert"
+                      state="Warning"
+                      inverted="true"
+                      active="true"
+                      press=".onBadgePolicePress"
+                      tooltip="{path:'view>background/formerPoliceText', formatter:'.formatPoliceTooltip'}"
+                      visible="{view>background/formerPolice}" />
+                    <ObjectStatus
+                      class="polBadge polBadgePrev"
+                      text="{path:'view>background/previousTendersCount', formatter:'.formatPrevBadge'}"
+                      icon="sap-icon://history"
+                      state="Information"
+                      inverted="true"
+                      active="true"
+                      press=".onBadgeHistoryPress"
+                      tooltip="{path:'view>background/previousTendersCount', formatter:'.formatPrevTooltip'}"
+                      visible="{= ${view>background/previousTendersCount} > 0 }" />
+                  </HBox>
+                  <!-- סיבת אי-ראיון (אם נבחרה) -->
+                  <ObjectStatus
+                    text="{path:'view>notInterviewedReason', formatter:'.formatNotInterviewed'}"
+                    icon="sap-icon://decline"
+                    state="Information"
+                    visible="{= !!${view>notInterviewedReason} }" />
+                  <!-- אותה ת"ז בכמה הצעות: הראיון מוזן תחת הצעה אחת בלבד -->
+                  <ObjectStatus
+                    text="{i18n>dupLockedChip}"
+                    icon="sap-icon://locked"
+                    state="Information"
+                    visible="{= !!${view>uiState/dupLocked} }" />
+                  <!-- אותו מועמד הוגש גם ע"י חברה אחרת באותו מכרז -->
+                  <ObjectStatus
+                    text="{path:'view>background/otherCompaniesText', formatter:'.formatOtherCompanies'}"
+                    state="Error"
+                    icon="sap-icon://duplicate"
+                    visible="{= ${view>background/otherCompanies}.length > 0 }" />
+                  <!-- שגיאות ולידציה (מתמלא אחרי 'סיים' ומתעדכן חי) -->
+                  <ObjectStatus text="{view>uiState/errors}" state="Error" visible="{view>uiState/hasError}" />
+                </VBox>
+              </HBox>
+              <Text text="{view>companyName}" />
+
+              <Select class="polScoreSelect" width="100%" selectedKey="{view>interview/scores/professional}"
+                tooltip="{i18n>colScore1}" editable="{= !${view>/readOnly} &amp;&amp; !${view>notInterviewedReason} &amp;&amp; !${view>uiState/dupLocked} }"
+                valueState="{parts:['view>/showErrors','view>interview/scores/professional','view>notInterviewedReason'], formatter:'.formatter.scoreState'}"
+                items="{path:'view>/scoreOptions', templateShareable:true}">
+                <core:Item key="{view>key}" text="{view>text}" />
+              </Select>
+              <Select class="polScoreSelect" width="100%" selectedKey="{view>interview/scores/personal}"
+                tooltip="{i18n>colScore2}" editable="{= !${view>/readOnly} &amp;&amp; !${view>notInterviewedReason} &amp;&amp; !${view>uiState/dupLocked} }"
+                valueState="{parts:['view>/showErrors','view>interview/scores/personal','view>notInterviewedReason'], formatter:'.formatter.scoreState'}"
+                items="{path:'view>/scoreOptions', templateShareable:true}">
+                <core:Item key="{view>key}" text="{view>text}" />
+              </Select>
+              <Select class="polScoreSelect" width="100%" selectedKey="{view>interview/scores/experience}"
+                tooltip="{i18n>colScore3}" editable="{= !${view>/readOnly} &amp;&amp; !${view>notInterviewedReason} &amp;&amp; !${view>uiState/dupLocked} }"
+                valueState="{parts:['view>/showErrors','view>interview/scores/experience','view>notInterviewedReason'], formatter:'.formatter.scoreState'}"
+                items="{path:'view>/scoreOptions', templateShareable:true}">
+                <core:Item key="{view>key}" text="{view>text}" />
+              </Select>
+              <Select class="polScoreSelect" width="100%" selectedKey="{view>interview/scores/impression}"
+                tooltip="{i18n>colScore4}" editable="{= !${view>/readOnly} &amp;&amp; !${view>notInterviewedReason} &amp;&amp; !${view>uiState/dupLocked} }"
+                valueState="{parts:['view>/showErrors','view>interview/scores/impression','view>notInterviewedReason'], formatter:'.formatter.scoreState'}"
+                items="{path:'view>/scoreOptions', templateShareable:true}">
+                <core:Item key="{view>key}" text="{view>text}" />
+              </Select>
+
+              <!-- ציון סופי: לקריאה בלבד, מחושב ע"י InterviewLogic.calculateFinalScore -->
+              <ObjectNumber class="polFinalScore" number="{path:'view>interview/finalScore', formatter:'.formatter.scoreText'}" emphasized="true" />
+
+              <!-- חיווי סיכום ראיון (העריכה בפאנל הפרטים) -->
+              <core:Icon
+                src="{parts:['view>interview/summary','view>notInterviewedReason'], formatter:'.formatter.summaryIcon'}"
+                color="{parts:['view>interview/summary','view>notInterviewedReason'], formatter:'.formatter.summaryColor'}"
+                tooltip="{= ${view>notInterviewedReason} ? ${i18n>summaryNotInterviewed} : ${view>uiState/summaryMissing} ? ${i18n>summaryMissing} : ${i18n>summaryPresent} }" />
+
+              <!-- תעדוף: אופציונלי. עדיפות 1-3 פותחת שדות המלצה. כפילות בעדיפות 1-3 מטופלת ב-onPriorityChange -->
+              <Select selectedKey="{view>priority}" change=".onPriorityChange"
+                width="100%" tooltip="{i18n>colPriority}" editable="{= !${view>/readOnly} &amp;&amp; !${view>notInterviewedReason} &amp;&amp; !${view>uiState/dupLocked} }"
+                items="{path:'view>/priorityOptions', templateShareable:true}">
+                <core:Item key="{view>key}" text="{view>text}" />
+              </Select>
+
+              <!-- פתיחת חלון הראיון/המלצה/רקע של המועמד (גם לחיצה על השורה) -->
+              <Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>btnOpenCandidate}" press=".onOpenCandidate" />
+            </cells>
+          </ColumnListItem>
+        </items>
+      </Table>
+
+      <!-- פרטי מועמד (ראיון, המלצה, רקע וקבצים) נפתחים בחלון קופץ: view/CandidateDialog.fragment.xml -->
+    </content>
+
+    <!-- 5. פעולות סיום -->
+    <footer>
+      <OverflowToolbar>
+        <ObjectStatus
+          text="{i18n>unsavedChanges}"
+          state="Warning"
+          icon="sap-icon://save"
+          visible="{= ${view>/dirty} &amp;&amp; !${view>/readOnly} }" />
+        <Text text="{view>/draft/savedText}" visible="{= !${view>/readOnly} }" />
+        <ToolbarSpacer />
+        <!-- פעולה משנית: הפקת מסמכי הפלט (קבצים להורדה בלבד). אינה שולחת דבר ואינה מחליפה את "סיים". -->
+        <MenuButton id="generateDocsButton" text="{i18n>btnGenerateDocs}" icon="sap-icon://document-text"
+          tooltip="{i18n>btnGenerateDocsTooltip}" visible="{view>/outputsEnabled}" enabled="{= !${view>/busy} }">
+          <menu>
+            <Menu>
+              <MenuItem text="{i18n>genPlacementXlsx}" press=".onGenerateDocs">
+                <customData><core:CustomData key="want" value="placementXlsx" /></customData>
+              </MenuItem>
+              <MenuItem text="{i18n>genPlacementPdf}" press=".onGenerateDocs">
+                <customData><core:CustomData key="want" value="placementPdf" /></customData>
+              </MenuItem>
+              <MenuItem text="{i18n>genLettersDocx}" press=".onGenerateDocs" startsSection="true">
+                <customData><core:CustomData key="want" value="lettersDocx" /></customData>
+              </MenuItem>
+              <MenuItem text="{i18n>genLettersPdf}" press=".onGenerateDocs">
+                <customData><core:CustomData key="want" value="lettersPdf" /></customData>
+              </MenuItem>
+              <MenuItem text="{i18n>genAll}" press=".onGenerateDocs" startsSection="true">
+                <customData><core:CustomData key="want" value="all" /></customData>
+              </MenuItem>
+            </Menu>
+          </menu>
+        </MenuButton>
+        <Button text="{i18n>btnSave}" icon="sap-icon://save" press=".onSave"
+          enabled="{view>/dirty}" visible="{= !${view>/readOnly} }" />
+        <Button text="{i18n>btnFinish}" type="Emphasized" icon="sap-icon://accept" press=".onFinish"
+          visible="{= !${view>/readOnly} }" />
+        <Button text="{i18n>btnCancelTender}" type="Reject" icon="sap-icon://decline" press=".onCancelTender"
+          visible="{= !${view>/readOnly} }" />
+      </OverflowToolbar>
+    </footer>
+  </Page>
+</mvc:View>

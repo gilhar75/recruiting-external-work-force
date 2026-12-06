@@ -1,0 +1,43 @@
+<core:FragmentDefinition
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core">
+  <!--
+    חלון "מסמכים שהופקו" (פעולה משנית "הפק מסמכים"). קבצים להורדה בלבד: אין שליחה לאף גורם.
+    מודל "docs": { title, files[{title, formatText, url}], skipped[{title, reasons}], errors[], pdfUnavailable }
+    - מוצב ע"י TenderCandidates.controller.onGenerateDocs. ההפקה בשלב הפיתוח: tools/dev-server.js (/api/outputs/...);
+      בייצור - שירות צד שרת (ABAP / Adobe Forms או דומה).
+  -->
+  <Dialog title="{docs>/title}" contentWidth="42rem" resizable="true" draggable="true" class="polDialog">
+    <content>
+      <VBox class="sapUiSmallMargin">
+        <MessageStrip text="{i18n>genDevNote}" type="Information" showIcon="true" class="sapUiSmallMarginBottom" />
+        <MessageStrip text="{i18n>genPdfUnavailable}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
+          visible="{docs>/pdfUnavailable}" />
+        <MessageStrip text="{docs>/errorsText}" type="Error" showIcon="true" class="sapUiSmallMarginBottom"
+          visible="{= !!${docs>/errorsText} }" />
+        <List id="generatedFilesList" items="{docs>/files}" noDataText="{i18n>genNoFiles}" class="polCard sapUiSizeCompact">
+          <CustomListItem>
+            <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMargin">
+              <Link text="{docs>title}" href="{docs>url}" target="_blank" />
+              <ObjectStatus text="{docs>formatText}" />
+            </HBox>
+          </CustomListItem>
+        </List>
+        <VBox visible="{= ${docs>/skipped}.length > 0 }" class="sapUiSmallMarginTop">
+          <MessageStrip text="{i18n>genSkippedTitle}" type="Warning" showIcon="true" />
+          <List id="skippedLettersList" items="{docs>/skipped}" class="polCard sapUiSizeCompact">
+            <CustomListItem>
+              <VBox class="sapUiTinyMargin">
+                <Text text="{docs>title}" class="polPersonName" />
+                <Text text="{docs>reasons}" class="polSubText" />
+              </VBox>
+            </CustomListItem>
+          </List>
+        </VBox>
+      </VBox>
+    </content>
+    <endButton>
+      <Button text="{i18n>btnClose}" press=".onCloseGenerateDocs" />
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

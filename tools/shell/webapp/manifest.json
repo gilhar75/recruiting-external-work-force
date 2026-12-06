@@ -1,0 +1,7 @@
+{
+  "_version": "1.58.0",
+  "sap.app": { "id": "pol.framework.shell", "type": "application", "applicationVersion": { "version": "1.0.0" } },
+  "sap.ui5": {
+    "dependencies": { "minUI5Version": "1.108.0", "libs": { "sap.m": {}, "sap.ui.core": {}, "sap.ui.layout": {} } }
+  }
+}

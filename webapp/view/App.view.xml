@@ -1,0 +1,8 @@
+<mvc:View
+  controllerName="pol.tech.tender.controller.App"
+  displayBlock="true"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns="sap.m">
+  <!-- מעטפת: ה-Router מציב כאן את המסכים (pages) לפי manifest.json -->
+  <App id="app" />
+</mvc:View>

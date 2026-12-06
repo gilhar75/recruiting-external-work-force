@@ -1,0 +1,20 @@
+{
+  "name": "pol-tech-tender",
+  "version": "0.1.0",
+  "description": "ניהול מועמדים, ראיונות, תעדוף והמלצות - אזרחי כוח אדם טכנולוגיים",
+  "private": true,
+  "scripts": {
+    "start": "ui5 serve -o index.html",
+    "start-tender": "ui5 serve -o index.html#/tender/2025-0142",
+    "dev": "node tools/dev-server.js",
+    "build:framework": "ui5 build self-contained --all --config tools/shell/ui5.yaml --exclude-task minify --exclude-task generateFlexChangesBundle --dest .devcache/dist",
+    "generate-outputs": "node tools/generate-outputs.js",
+    "build:templates": "node tools/outputs/build-templates.js",
+    "build:docs": "node tools/docs/build-tables-spec.js && node tools/docs/build-odata-request.js"
+  },
+  "devDependencies": {
+    "@ui5/cli": "^3.9.0",
+    "docx": "^9.6.1",
+    "jszip": "^3.10.1"
+  }
+}

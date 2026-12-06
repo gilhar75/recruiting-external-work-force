@@ -1,0 +1,70 @@
+{
+  "_version": "1.58.0",
+  "sap.app": {
+    "id": "pol.tech.tender",
+    "type": "application",
+    "i18n": { "bundleUrl": "i18n/i18n.properties", "supportedLocales": [""], "fallbackLocale": "" },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "applicationVersion": { "version": "0.1.0" }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": { "desktop": true, "tablet": true, "phone": false }
+  },
+  "sap.ui5": {
+    "rootView": {
+      "viewName": "pol.tech.tender.view.App",
+      "type": "XML",
+      "async": true,
+      "id": "app"
+    },
+    "dependencies": {
+      "minUI5Version": "1.108.0",
+      "libs": { "sap.m": {}, "sap.ui.core": {}, "sap.ui.layout": {} }
+    },
+    "resources": {
+      "css": [ { "uri": "css/style.css" } ]
+    },
+    "contentDensities": { "compact": true, "cozy": true },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": { "bundleName": "pol.tech.tender.i18n.i18n", "supportedLocales": [""], "fallbackLocale": "" }
+      },
+      "tenders": {
+        "_comment": "מקור הנתונים הגולמי (Mock). TODO: להחליף ב-OData (טבלאות Z + DMS) כשהשירות יהיה זמין. הממשק של הקוד מול המודל זהה.",
+        "type": "sap.ui.model.json.JSONModel",
+        "uri": "model/mockData.json"
+      }
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "viewType": "XML",
+        "viewPath": "pol.tech.tender.view",
+        "controlId": "app",
+        "controlAggregation": "pages",
+        "async": true
+      },
+      "routes": [
+        {
+          "name": "byId",
+          "_comment": "מסך 1 - מועמדים לפי ת\"ז. ברירת מחדל.",
+          "pattern": "",
+          "target": "byId"
+        },
+        {
+          "name": "byTender",
+          "_comment": "מסך 2 - מועמדים לפי מכרז. הרמ\"ד נכנס מהמערכת הקיימת עם מספר מכרז: #/tender/<tenderId>",
+          "pattern": "tender/{tenderId}",
+          "target": "byTender"
+        }
+      ],
+      "targets": {
+        "byId": { "viewName": "CandidatesById", "viewId": "candidatesById" },
+        "byTender": { "viewName": "TenderCandidates", "viewId": "tenderCandidates" }
+      }
+    }
+  }
+}
